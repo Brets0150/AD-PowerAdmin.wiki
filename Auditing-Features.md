@@ -3,9 +3,21 @@
 ## Audit for AD Security Best Practices
 This audit will look for many small security and best practices recommendations. Most of the tests are simple but could leave an AD server open to attack. Test performed include the following.
 
- - Unprivileged accounts with "adminCount=1" attribute set. [REF-LINK](https://cybergladius.social/@CyberGladius/109649278142902592)
- - Users and computers with non-default Primary Group IDs.
- - Disabled accounts with Group Membership other than 'Domain Users' group.
+    - Unprivileged accounts with "adminCount=1" attribute set. [REF-LINK](https://cybergladius.social/@CyberGladius/109649278142902592)
+    - Users and computers with non-default Primary Group IDs.
+    - Disabled accounts with Group Membership other than 'Domain Users' group.
+    - Check if default "Computer" folder in AD has computer objects in it.
+    - Check the domain password & lockout policy setting and make recommendations.
+    - Audit for AD objects with DCSync rights ACEs on the root domain.
+    - Audit for AD objects with high-risk ACEs on the root domain.
+    - Check for inactive computer accounts.
+    - Check for inactive user accounts.
+    - Check for user accounts with weak or breached passwords.
+    - Check for user accounts with the "Password never expires" option set.
+    - Check for passwords stored with reversible encryption.
+    - Check for accounts with the same password.
+    - Check for accounts with deligated rights to a service account.
+
 
 ## Audit AD Admin Account Report
 This admin audit report will generate a list of all user accounts within the domain that have group membership in highly privileged groups. These groups should be used as little as possible, and membership should only be given if required by a job role. Here is a list of the groups audited.

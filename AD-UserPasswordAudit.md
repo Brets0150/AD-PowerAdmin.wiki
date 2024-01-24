@@ -1,5 +1,5 @@
 
-## Password Audit for User
+# Password Audit for User
 The Password Audit checks for the following.
 - Weak or breached passwords.
 - Groups of User accounts that all have the same password.
@@ -25,14 +25,14 @@ password will have X days to change their password, default is 3 days. If the us
 password within X days, the user account will have the 'User must change password at next logon' option enabled.
 
 On the first day of the month, the script will send an email to the admin account with a report of all the audit results.
-### Process Flow
+# Process Flow
 <div align="center">
     <div style="display: flex; align-items: flex-start;">
         <img align=top src="https://cybergladius.com/wp-content/uploads/2023/02/ADPowerAdmin_WeakPWTest.png" />
     </div>
 </div>
 
-### !!!   NOTES   !!!
+# !!!   NOTES   !!!
 - You must update the settings in 'AD-PowerAdmin_settings.ps1' to matches your AD setup.
 - The follow up process to ensure users change their password is done via a scheduled task.
 - The process by which the password data is pulled is done via a DCSync. This can trigger an alert in your SIEM.
