@@ -16,26 +16,28 @@ Here is an overview of how the framework works.
 
 ```mermaid
 graph TD;
-    subgraph MainScript
-        A[AD-PowerAdmin.ps1]
-        B[Import .psd1 Files from  Modules Folder]
-        C[Loop Through Modules]
-        D[Invoke Initialize-Module in Module]
-        E[Append to $global:Menu]
-        F[Build Main Menu from $global:Menu]
-        G[Display Main Menu]
-        H[User Selects Option]
-        I[Run Selects Option Function from a Module]
-        J[Help Option]
-        K[Output the options content of the functions .DESCRIPTION]
-        L[Quit]
-        M[Append $global:UnattendedJobs]
-        N{-Unattended Mode?}
-        O{{True}}
-        P{{False}}
-        Q[Run -JobName MyJob -JobVar1 test]
-    end
-
+subgraph MSL ["Main Script Loading"]
+	A[AD-PowerAdmin.ps1]
+	B[Import .psd1 Files from  Modules Folder]
+	C[Loop Through Modules]
+	D[Invoke Initialize-Module in Module]
+	E[Append to $global:Menu]
+	F[Build Main Menu from $global:Menu]
+	M[Append $global:UnattendedJobs]
+end
+subgraph IM["Interactive Mode"]
+	 G[Display Main Menu]
+	 H{{User Selects Option}}
+	 I[Run Function from a Module]
+	 J[Help Option]
+	 K[Output the options content of the functions .DESCRIPTION]
+	 L[Quit]
+end
+subgraph UM["Unattended Mode"]
+	Q[Run -JobName MyJob -JobVar1 test]
+	R[Exit Script]
+end
+N{-Unattended Mode?}
     A --> B
     B --> C
     C --> D
@@ -45,15 +47,12 @@ graph TD;
     E --> M
     M --> F
     G --> H
-    H --> I
     I --> G
-    H -->|h| J
-    H -->|q| L
-    J --> |Select Option| K
+    H ---> |Select Option| J & L & I
+    J -->  K
     K --> G
-    N --> O
-    N --> P
-    P --> G
-    O --> Q
+    N -->|True| Q
+    N -->|False|G
+    Q-->R
 ```
 #
