@@ -4,8 +4,8 @@
  - Domain Admin rights.
  - Install the script on a Domain Controller.
 ### Optional
- - Download the breached password list from Have-I-Been-Pwned "https://haveibeenpwned.com/Passwords"
- - Build a list of weak passwords.
+ - Download the Have I Been Pwned NTLM breach hash database for breached password detection. The `AD-PowerAdmin_HIBP_PwndPwMgr` module handles this automatically — see the [Have I Been Pwned Module](HaveIBeenPwned_Module) wiki page for setup instructions. As of 2026 the full database is approximately 70 GB; directory mode is recommended for ongoing deployments.
+ - Build or extend a list of organisation-specific weak passwords in `weak-passwords.txt`. The HIBP module downloads a baseline weak password list from weakpasswords.net automatically.
 
 ### Installing
 To get started download the latest release ZIP file or clone this repositories.

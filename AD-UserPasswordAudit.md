@@ -1,30 +1,35 @@
 
-# Password Audit for User
+# Password Audit for Users
 The Password Audit checks for the following.
 - Weak or breached passwords.
 - Groups of User accounts that all have the same password.
 - User accounts will never expire.
 - Administrative accounts are allowed to be delegated to a service account.
 
-If you want to test for known breached passwords, you will need to download the breached password list
-from https://haveibeenpwned.com/Passwords. The file is a 7z compressed file. You will need to extract
-the file and save it to the same directory as the AD-PowerAdmin.ps1 script. The file name should be
-'pwned-passwords-ntlm-ordered-by-hash-v8.txt' and the file size should be 28.5GB uncompressed. The file is updated
-every 12 months. You will need to download the new file and replace the old file when it is updated.
+## Breach Detection — Have I Been Pwned Database
 
-If you want to test for weak passwords, you will need to download or build a list of weak passwords.
-The file should be a text file with one password per line. Consider all the bad passwords you have seen in
-the past within your company and add them to the list. This will help prevent users from using these very
-bad passwords. Every company is guilty of using bad passwords with the company name in it, or the name of
-the CEO, or the name of the company mascot, etc.
-Example: `'<CompanyName>2022!', '<CompanyInitials>2022!', '<CompanyHqCityName>@<YearEstablished>'`, etc.
-The file name should be 'weak-passwords.txt' and reside in the same directory as the AD-PowerAdmin.ps1 script.
+To check for known breached passwords, AD-PowerAdmin uses the Have I Been Pwned (HIBP) NTLM password hash database. The `AD-PowerAdmin_HIBP_PwndPwMgr` module automates the installation and maintenance of this database — you do not need to download or manage the files manually.
 
-Users will be notified via email if their password is weak or breached. User accounts with a weak or breached
-password will have X days to change their password, default is 3 days. If the user does not change their
-password within X days, the user account will have the 'User must change password at next logon' option enabled.
+See the [Have I Been Pwned Module](HaveIBeenPwned_Module) wiki page for full setup instructions, including how to choose between single-file and directory mode, how to install the required tools, and how to download and schedule regular database updates.
 
-On the first day of the month, the script will send an email to the admin account with a report of all the audit results.
+**As of 2026 the full hash database is approximately 70 GB.** Directory mode is recommended for ongoing deployments because it only downloads changed range files on each update, making weekly refreshes far more efficient than replacing the entire dataset.
+
+## Weak Password Dictionary
+
+In addition to the breach database, the audit checks passwords against a weak password dictionary. The HIBP module downloads this list automatically from [weakpasswords.net](https://weakpasswords.net/) as part of the regular update process. You can also update it independently by selecting **Update Weak Passwords** from the **Manage HIBP Database** sub-menu.
+
+You can supplement the downloaded list with company-specific weak passwords by editing the `weak-passwords.txt` file directly. Consider adding passwords that are common within your organisation, such as entries based on the company name, city, founding year, or well-known internal nicknames. One password per line.
+
+Example: `CompanyName2024!`, `CompanyInitials2024!`, `CityName@YearFounded`, etc.
+
+The file must be named `weak-passwords.txt` and reside in the same directory as `AD-PowerAdmin.ps1`.
+
+## Notification and Enforcement Workflow
+
+Users will be notified by email if their password is weak or breached. After notification, users have a configurable number of days to change their password (default is 3 days). If they have not changed it within that window, the **User must change password at next logon** flag is set on their account automatically.
+
+On the first day of each month the script sends a summary email to the configured admin address with a full audit report.
+
 # Process Flow
 <div align="center">
     <div style="display: flex; align-items: flex-start;">
@@ -32,12 +37,10 @@ On the first day of the month, the script will send an email to the admin accoun
     </div>
 </div>
 
-# !!!   NOTES   !!!
-- You must update the settings in 'AD-PowerAdmin_settings.ps1' to matches your AD setup.
-- The follow up process to ensure users change their password is done via a scheduled task.
-- The process by which the password data is pulled is done via a DCSync. This can trigger an alert in your SIEM.
-    A DCSync, is not an attack, it is a normal process, but attackers are known to use DCSync to get password hashes.
-- If non-user accounts have the warning 'These administrative accounts are allowed to be delegated to a service' then it
-    may be a false positive. See my post here for more details: https://cybergladius.social/@CyberGladius/109649278142902592
+# Notes
+- You must update the settings in `AD-PowerAdmin_settings.ps1` to match your AD setup before running the audit.
+- The follow-up process to ensure users change their password is handled via a Windows scheduled task created automatically by the script.
+- The process by which password data is pulled uses a DCSync. This can trigger an alert in your SIEM. A DCSync is not an attack — it is a normal replication process — but attackers are known to abuse it to retrieve password hashes.
+- If non-user accounts show the warning 'These administrative accounts are allowed to be delegated to a service', this may be a false positive. See this post for more details: https://cybergladius.social/@CyberGladius/109649278142902592
 
 #
