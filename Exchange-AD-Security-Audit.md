@@ -3,12 +3,14 @@
 ## Overview
 
 This module detects and remediates Exchange-related Active Directory permission escalation
-risks. The core threat is documented in the vulnerability dossier:
-[Exchange AD Permission Escalation](Vulnerabilities/exchange_ad_permission_escalation.md)
+risks.
 
-In brief: Exchange historically grants the `Exchange Windows Permissions` group `WriteDACL`
-on the domain root object. An attacker who gains control of that group can modify the domain
-ACL, grant themselves DCSync rights, and fully compromise the domain.
+Exchange historically grants the `Exchange Windows Permissions` group `WriteDACL` on the
+domain root object. An attacker who gains control of that group can modify the domain ACL,
+grant themselves DCSync rights, and fully compromise the domain. This escalation path is
+reliable because the `WriteDACL` right on the domain root allows any member of that group to
+rewrite their own access control entries, including granting themselves the two extended rights
+required for DCSync: `DS-Replication-Get-Changes` and `DS-Replication-Get-Changes-All`.
 
 **Module file:** `Modules/AD-PowerAdmin_ExchangeAdSecurity.psm1`
 
@@ -141,7 +143,7 @@ ACL.
 
 Removing the ACE manually without first running Exchange Setup `/PrepareAD` from a patched
 cumulative update may cause the ACE to reappear when Exchange next modifies Active Directory.
-Follow the remediation procedure in the vulnerability dossier before using this function:
+Complete the following remediation steps before using this function:
 
 1. Identify the Exchange version and current cumulative update level.
 2. Install the latest supported Exchange CU.

@@ -3,8 +3,9 @@
 ## Purpose
 
 The `AD-PowerAdmin_SysvolAudit` module implements automated auditing of SYSVOL and NETLOGON
-for the five threat categories documented in the vulnerability dossier:
-[SYSVOL Script Abuse](Vulnerabilities/SYSVOL-Script-Abuse.md)
+across five threat categories: embedded credentials in scripts, decryptable GPP cpassword
+values, misconfigured write permissions, excessive GPO delegation, and GPO script references
+pointing to externally controlled paths.
 
 Each audit produces a timestamped CSV report in the `Reports/` directory. The full audit
 wrapper emails the administrator if any Critical findings are present.
@@ -36,8 +37,9 @@ not exported.
 SYSVOL is universally readable by all authenticated domain users. Credentials stored in
 scripts, GPP XML files with `cpassword` values, misconfigured write permissions, and excessive
 GPO delegation are documented attack vectors that enable credential theft, startup-script
-hijacking, and lateral movement. See the full threat analysis:
-[SYSVOL Script Abuse](Vulnerabilities/SYSVOL-Script-Abuse.md)
+hijacking, and lateral movement. Because any authenticated user can read SYSVOL, a single
+exposed credential or writable script path can be the entry point for privilege escalation to
+Domain Admin.
 
 ---
 
