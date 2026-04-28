@@ -1,10 +1,12 @@
 # Have I Been Pwned Module
 
-The `AD-PowerAdmin_HIBP_PwndPwMgr` module automates the installation and maintenance of the [Have I Been Pwned](https://haveibeenpwned.com/Passwords) NTLM password hash database. This database is used by the password audit to detect when AD user accounts have passwords that have appeared in known data breaches.
+The `AD-PowerAdmin_HIBP_PwndPwMgr` module manages the [Have I Been Pwned](https://haveibeenpwned.com/Passwords) NTLM password hash database used by the AD password quality audit. It detects when AD user accounts have passwords that have appeared in known data breaches.
 
 The module also manages a weak password dictionary downloaded from [weakpasswords.net](https://weakpasswords.net/), which is used alongside the breach database to catch commonly used weak passwords.
 
 All module actions are grouped under a single **Manage HIBP Database** entry in the main menu, which opens a dedicated sub-menu.
+
+**No external tools or runtimes are required.** The downloader is embedded directly in the module as pure PowerShell 5.1. There is nothing to install before running a download.
 
 ---
 
@@ -12,22 +14,38 @@ All module actions are grouped under a single **Manage HIBP Database** entry in 
 
 | Option | Description |
 |---|---|
-| Install HIBP Tools | Installs the .NET SDK locally and the `haveibeenpwned-downloader` executable. Run this first before attempting any download. |
 | Update HIBP Database | Downloads or incrementally refreshes the NTLM hash database and weak password list. Shows available disk space and warns about the ~70 GB first-time download before proceeding. |
 | Update Weak Passwords | Downloads only the latest weak password list from weakpasswords.net. The full database update runs this automatically, but it can also be run independently. |
-| Test HIBP Installation | Verifies that the .NET SDK and downloader executable are present and functional. Run this after installation to confirm everything is working. |
-| Uninstall HIBP Tools | Removes the downloader executable and the locally installed .NET SDK. You are given a separate prompt to optionally delete the large NTLM hash data as well. |
+| Test HIBP Readiness | Verifies API reachability against `api.pwnedpasswords.com` and reports whether local hash data has been downloaded. |
+| Remove HIBP Hash Data | Deletes the downloaded NTLM hash database files from this system to reclaim disk space (~70 GB). |
 | Troubleshooting Guide | Displays a built-in step-by-step guide for diagnosing and resolving common downloader failures. See the [Troubleshooting](#troubleshooting) section below for a summary. |
+
+---
+
+## Architecture
+
+The downloader is implemented as a set of private helper functions inside `AD-PowerAdmin_HIBP_PwndPwMgr.psm1`, exposed through the public `Start-HibpDownload` function. It uses:
+
+- `System.Net.HttpWebRequest` directly for all HTTP requests (no `Invoke-WebRequest` dependency)
+- `Start-Job` for parallel worker processes that download range files concurrently
+- `.part` file safety pattern: each download writes to a `.part` file first and is only renamed to its final name after passing validation
+- ETag-based incremental updates: the manifest TSV tracks each range file's ETag so subsequent runs only download files that have changed on the server
+
+Because there are no external processes involved, the downloader runs in the same PowerShell session as the rest of AD-PowerAdmin. There are no PATH, environment variable, or `DOTNET_ROOT` requirements.
+
+### Worker Scriptblock Pattern
+
+`Start-Job` creates new PowerShell processes that do not inherit the parent module's functions. The parallel download logic therefore re-declares all required helpers inside a self-contained `$workerScript` scriptblock. This is an implementation detail that requires no configuration.
 
 ---
 
 ## Download Modes
 
-The module supports two ways of storing the NTLM hash data. The mode is selected by a single setting in `AD-PowerAdmin_settings.ps1`. The password audit detects which mode is in use automatically — no changes to the audit configuration are needed.
+The module supports two ways of storing the NTLM hash data. The mode is selected by a single setting in `AD-PowerAdmin_settings.ps1`. The password audit detects which mode is in use automatically -- no changes to the audit configuration are needed.
 
 ### Single-File Mode
 
-All NTLM hashes are downloaded into one large sorted flat file. This is the traditional approach and the simplest to set up.
+All NTLM hashes are downloaded into one large sorted flat file. This is the simplest configuration.
 
 **As of 2026 the full file is approximately 70 GB.**
 
@@ -55,26 +73,17 @@ On the first run the full ~70 GB is downloaded. On subsequent runs the downloade
 
 The folder is created automatically inside the script's root directory on the first download.
 
+The manifest file (`hibp-ntlm-hashes\_manifest\ntlm-manifest.tsv`) tracks the ETag for every downloaded range file. This file is how the module determines whether a run is a first-time download or an incremental update.
+
 ---
 
 ## Getting Started
 
-### Step 1 — Install the toolchain
-
-Open the **Manage HIBP Database** sub-menu from the main menu and select **Install HIBP Tools**.
-
-The installer:
-1. Downloads and installs the .NET SDK to a local directory under `Modules\.dotnet\`.
-2. Installs the `haveibeenpwned-downloader` tool via `dotnet tool install`.
-3. Configures the `DOTNET_ROOT` and `PATH` environment variables for the current session.
-
-After the installer completes, select **Test HIBP Installation** to confirm that both the .NET SDK and the downloader are ready.
-
-### Step 2 — Choose a download mode
+### Step 1 -- Choose a download mode
 
 Edit `AD-PowerAdmin_settings.ps1` and decide whether to use single-file or directory mode as described above. Directory mode is recommended for any deployment that will run weekly updates.
 
-### Step 3 — Download the hash database
+### Step 2 -- Download the hash database
 
 Select **Update HIBP Database** from the sub-menu.
 
@@ -82,7 +91,11 @@ On the first run you will see a warning about the ~70 GB download size. The warn
 
 After the hash database is downloaded, the module automatically downloads the latest weak password list from weakpasswords.net.
 
-### Step 4 — Schedule regular updates
+### Step 3 -- Verify readiness
+
+Select **Test HIBP Readiness** from the sub-menu. This confirms that the API is reachable and that local hash data is present.
+
+### Step 4 -- Schedule regular updates
 
 If AD-PowerAdmin is installed as a scheduled task, the `HibpUpdateHashes` unattended job runs the full update (hash database + weak password list) on demand:
 
@@ -100,7 +113,7 @@ The password audit module (`AD-PowerAdmin_PasswordsCtl`) reads the HIBP data whe
 
 **Single-file mode**: The sorted flat file is passed directly to DSInternals `Test-PasswordQuality` via the `-WeakPasswordHashesSortedFile` parameter. DSInternals binary-searches the sorted file to match each account's NT hash.
 
-**Directory mode**: A custom function (`Test-NtlmHashesInDirectory`) groups AD accounts by their 5-character NTLM hash prefix, reads only the corresponding range files, and checks for matching hash suffixes. Results are merged into the audit output alongside any dictionary-matched weak passwords. The notification workflow — user emails, follow-up tasks, and the monthly admin report — is identical in both modes.
+**Directory mode**: A custom function (`Test-NtlmHashesInDirectory`) groups AD accounts by their 5-character NTLM hash prefix, reads only the corresponding range files, and checks for matching hash suffixes. Results are merged into the audit output alongside any dictionary-matched weak passwords. The notification workflow -- user emails, follow-up tasks, and the monthly admin report -- is identical in both modes.
 
 ---
 
@@ -120,24 +133,24 @@ All settings are in `AD-PowerAdmin_settings.ps1` under the **Password Quality Te
 
 If the downloader fails, select **Troubleshooting Guide** from the sub-menu for the full built-in reference. The guide covers these common scenarios:
 
-**`dotnet` not recognized as a command**
-The .NET SDK is installed locally under `Modules\.dotnet\` and is not on the system PATH. Re-running **Install HIBP Tools** or **Test HIBP Installation** from the sub-menu reconfigures the session environment automatically.
+**CloudFlare rate limiting**
+The HIBP API is served through CloudFlare. Very high parallelism can trigger rate limiting. The default parallelism of 4 workers is conservative and should avoid this. If rate limiting occurs, the per-range retry logic will back off and retry automatically.
 
-**`.NET location: Not found` when running the downloader**
-The downloader executable is a .NET application host and searches for the runtime in system registry locations. A locally installed .NET is invisible to it unless the `DOTNET_ROOT` environment variable is set. The module sets this automatically; re-running **Install HIBP Tools** restores it.
+**Network timeout during a large first run**
+The wrapper sets a 180-second per-request timeout for the initial run. If a range download consistently times out, check network stability. Interrupted runs are safe to restart -- the `.part` file pattern and manifest ensure that already-completed ranges are not re-downloaded.
 
-**`Framework: Microsoft.NETCore.App 9.0.0 not found`**
-The downloader was compiled against .NET 9 but the module installs the latest .NET LTS (currently version 10). The module sets `DOTNET_ROLL_FORWARD=Major` to permit this version difference. This is handled automatically.
+**"Output file already exists" in single-file mode**
+The wrapper passes `-Overwrite` automatically. This error should not appear in normal operation; if it does, delete the `.part` file (if present) and retry.
 
-**NuGet source registration error or `dotnet tool install` exit code 1**
-Both are expected non-failures that the installer handles silently. No manual action is needed.
+**Partial download / interrupted job**
+In directory mode, the manifest records which ranges completed successfully. Re-running **Update HIBP Database** after an interruption will resume from where the previous run left off, skipping completed ranges.
+
+**First run takes many hours**
+This is expected for the ~70 GB initial download. In directory mode, all subsequent runs are incremental and transfer only changed ranges (typically a few hundred MB per week).
 
 **Resolution procedure (when errors persist)**
-1. Select **Test HIBP Installation** to identify what is missing.
-2. Select **Uninstall HIBP Tools** to remove all components cleanly.
-3. Select **Install HIBP Tools** to reinstall.
-4. Select **Test HIBP Installation** again to confirm.
 
-If a system-wide .NET SDK is interfering, run `Uninstall-DotnetSdk` from a PowerShell prompt to remove it, then repeat the steps above.
-
-#
+1. Select **Test HIBP Readiness** to confirm API reachability and data presence.
+2. Check the failure log in the `Reports\` directory (named `ntlm-hibp-failures-<timestamp>.log`) for specific range failures.
+3. Re-run **Update HIBP Database** -- the manifest-based resume logic will retry only the failed ranges.
+4. If the manifest is suspected to be corrupt, delete the `_manifest\` folder inside the hash data directory. The next run will perform a full re-download.

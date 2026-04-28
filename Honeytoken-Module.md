@@ -90,21 +90,23 @@ The provisioned account is configured to be useless if compromised:
 | ServicePrincipalNames | None | Prevents Kerberoasting |
 | Privileged group membership | None | Validated by Test-HoneytokenUserSafety |
 
-### Deny-Logon Group
+### Deny-Logon Group and GPO
 
-The module creates a Domain Local Security group (default: GG_Honeytoken_DenyLogon) and adds the honeytoken account to it. This group must be configured in Group Policy with the following User Rights Assignments:
+The module creates a Domain Local Security group (default: GG_Honeytoken_DenyLogon) and adds the honeytoken account to it. A Group Policy Object named `AD-PowerAdmin_HoneypotDenyLogon` is automatically created by the provisioning wizard, linked to the domain root, and configured with the following User Rights Assignments for the deny-logon group:
 
 ```
-Deny log on locally
-Deny log on through Remote Desktop Services
-Deny log on as a batch job
-Deny log on as a service
-Deny access to this computer from the network
+Deny log on locally                         (SeDenyInteractiveLogonRight)
+Deny log on through Remote Desktop Services (SeDenyRemoteInteractiveLogonRight)
+Deny log on as a batch job                  (SeDenyBatchLogonRight)
+Deny log on as a service                    (SeDenyServiceLogonRight)
+Deny access to this computer from the network (SeDenyNetworkLogonRight)
 ```
 
 This GPO configuration ensures that even if an attacker guesses the password, the account cannot be used to authenticate successfully to any system. The account can still generate authentication attempt events (4625, 4768, 4771) which is the desired behavior for detection. A 4624 (successful logon) would indicate the GPO restriction is not in effect and should be treated as a critical finding.
 
-The module creates the group and performs the AD configuration. The GPO User Rights Assignment must be applied manually by the administrator after provisioning. The install wizard displays the required assignments and the group name.
+The GPO is written directly to SYSVOL via `GptTmpl.inf` (the Security Configuration Engine format, written as UTF-16 LE). The GPT.INI version counter and the GPO's AD object (`versionNumber`, `gPCMachineExtensionNames`) are also updated so that domain controllers recognize the change and clients apply it automatically. Group Policy propagation typically takes 5-10 minutes after the wizard completes.
+
+No manual GPO configuration is required. The deny-logon group, its GPO, and the privilege rights are all provisioned by the install wizard without administrator intervention.
 
 ---
 
@@ -161,14 +163,16 @@ The interactive report queries the same events across a user-selected time range
 
 ## Safety Validation
 
-The Test-HoneytokenUserSafety function checks six criteria after provisioning and on demand:
+The Test-HoneytokenUserSafety function checks eight criteria after provisioning and on demand:
 
 1. Account is enabled (disabled account cannot generate detection events)
 2. No SPNs configured (SPNs would expose the account to Kerberoasting)
 3. Not trusted for unconstrained Kerberos delegation (enables full impersonation if compromised)
 4. AccountNotDelegated flag is set (defense-in-depth against constrained delegation abuse)
-5. Account is a member of the deny-logon group (ensures the GPO restriction can be applied)
-6. No membership in privileged groups (Domain Admins, Enterprise Admins, Schema Admins, Administrators, Backup Operators, Account Operators, Server Operators, Print Operators, Replicator, Enterprise Key Admins, Key Admins)
+5. Account is a member of the deny-logon group (ensures the GPO restriction is applied to this account)
+6. Deny-logon GPO exists (`AD-PowerAdmin_HoneypotDenyLogon` is present in the domain)
+7. Deny-logon GPO is linked to the domain root (restriction is in scope for all domain computers)
+8. No membership in privileged groups (Domain Admins, Enterprise Admins, Schema Admins, Administrators, Backup Operators, Account Operators, Server Operators, Print Operators, Replicator, Enterprise Key Admins, Key Admins)
 
 The safety check is run automatically at the end of the provisioning wizard and is available from the menu on demand for ongoing verification.
 
@@ -205,6 +209,8 @@ Modules/AD-PowerAdmin_Honeypot.psd1
 ```
 
 The module is discovered automatically by the AD-PowerAdmin module loader. No changes to AD-PowerAdmin.ps1 are required.
+
+**Module dependency:** The Honeypot module calls `Install-ADPAGPOBaseline`, `Find-ADPAGPO`, `Remove-ADPAGPO`, and `Test-ADPAGPO` from `AD-PowerAdmin_GPOMgr`. Both modules must be present in `Modules/` for GPO automation to function. If GPOMgr is absent, the `Install-HoneypotGPO` call in the provisioning wizard will fail with a command-not-found error; account and group provisioning will still succeed.
 
 ### Menu Registration
 
