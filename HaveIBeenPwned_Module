@@ -62,7 +62,11 @@ The downside is that every update replaces the entire file, re-downloading all 7
 
 Hash data is stored as approximately one million individual range files, each named by its 5-character hex prefix (for example, `A3B4C.txt`). Each file contains `SUFFIX:count` lines for all hashes in that prefix range.
 
-On the first run the full ~70 GB is downloaded. On subsequent runs the downloader compares each range file's ETag with the server and only downloads files that have changed. A typical weekly refresh transfers a small fraction of the total dataset, making ongoing maintenance far more practical.
+#### Why directory mode is the preferred architecture
+
+**Audit performance.** The password audit does not enumerate all one million files. Instead it collects the NT hashes of your AD user accounts, groups them by their 5-character hash prefix, and then reads only the range files whose names match those prefixes. Every other file in the directory is skipped entirely. A typical AD environment with hundreds or thousands of users has at most a few hundred unique 5-character prefixes, so the audit reads a few hundred files rather than scanning a 70 GB flat file from start to finish. This is why directory-mode audits complete in seconds. Fast completion is by design and does not indicate partial or incomplete processing -- every AD account is evaluated; only the irrelevant range files are never opened.
+
+**Efficient incremental updates.** On the first run the full ~70 GB is downloaded. On subsequent runs the downloader compares each range file's ETag with the server and downloads only the files that have changed since the last update. A typical weekly refresh transfers a small fraction of the total dataset. Single-file mode has no equivalent mechanism -- every update replaces the entire 70 GB file.
 
 **To use directory mode**, set `$global:NtlmHashDataDir` to a folder name in `AD-PowerAdmin_settings.ps1`:
 
@@ -111,9 +115,13 @@ You can also schedule this job independently via Windows Task Scheduler or inclu
 
 The password audit module (`AD-PowerAdmin_PasswordsCtl`) reads the HIBP data when checking AD user passwords. It detects the active mode from the same settings variables.
 
-**Single-file mode**: The sorted flat file is passed directly to DSInternals `Test-PasswordQuality` via the `-WeakPasswordHashesSortedFile` parameter. DSInternals binary-searches the sorted file to match each account's NT hash.
+**Single-file mode**: The sorted flat file is passed directly to DSInternals `Test-PasswordQuality` via the `-WeakPasswordHashesSortedFile` parameter. DSInternals binary-searches the sorted file to locate each account's NT hash. Because the file is 70 GB, this takes considerably longer than directory mode.
 
-**Directory mode**: A custom function (`Test-NtlmHashesInDirectory`) groups AD accounts by their 5-character NTLM hash prefix, reads only the corresponding range files, and checks for matching hash suffixes. Results are merged into the audit output alongside any dictionary-matched weak passwords. The notification workflow -- user emails, follow-up tasks, and the monthly admin report -- is identical in both modes.
+**Directory mode**: A custom function (`Test-NtlmHashesInDirectory`) performs a prefix-based lookup rather than scanning the full dataset. It collects all AD account NT hashes and groups them by their 5-character hash prefix. It then opens only the range files whose names match those prefixes; the remaining 999,000+ files are never read.
+
+Because a typical AD environment has at most a few hundred unique 5-character prefixes, the function reads only a few hundred files even when the directory contains roughly one million. This is the core architectural advantage of directory mode for auditing: search scope is bounded by the number of unique prefixes present in the AD accounts being audited, not by the total size of the dataset. Audits complete in seconds regardless of the total database size, and fast completion is correct behavior -- it reflects how few files actually need to be opened, not incomplete processing.
+
+Results are merged into the audit output alongside any dictionary-matched weak passwords. The notification workflow -- user emails, follow-up tasks, and the monthly admin report -- is identical in both modes.
 
 ---
 

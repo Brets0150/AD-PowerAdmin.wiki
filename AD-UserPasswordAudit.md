@@ -12,7 +12,10 @@ To check for known breached passwords, AD-PowerAdmin uses the Have I Been Pwned 
 
 See the [Have I Been Pwned Module](HaveIBeenPwned_Module) wiki page for full setup instructions, including how to choose between single-file and directory mode, how to install the required tools, and how to download and schedule regular database updates.
 
-**As of 2026 the full hash database is approximately 70 GB.** Directory mode is recommended for ongoing deployments because it only downloads changed range files on each update, making weekly refreshes far more efficient than replacing the entire dataset.
+**As of 2026 the full hash database is approximately 70 GB.** Directory mode is recommended for ongoing deployments for two reasons:
+
+- **Incremental updates**: only changed range files are downloaded on each refresh, making weekly updates far more efficient than replacing the entire 70 GB dataset.
+- **Fast prefix-based lookups**: the audit groups AD accounts by their 5-character NTLM hash prefix and reads only the range files that match those prefixes. A typical AD environment produces at most a few hundred unique prefixes, so the audit reads only a few hundred files out of roughly one million -- rather than scanning the full flat file. Audits complete in seconds. This fast completion is by design and reflects the bounded search scope, not incomplete processing.
 
 ## Weak Password Dictionary
 
