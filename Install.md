@@ -27,4 +27,45 @@ AD-PowerAdmin can be run manually, on-demand, or installed for full automation. 
  - A new Group Policy is created named "AD-PowerAdminGPO". This GPO gives the "ADPowerAdmMSA" user account the "Log on as a service" permissions.
  - A Scheduled Task is created with the sMSA account, "ADPowerAdmMSA", that will launch the AD-PowerAdmin script daily at 9AM.
 
-#
+---
+
+## Updating Modules
+
+AD-PowerAdmin modules receive security fixes, new audit checks, and operational improvements independently of the core script. The **Update Modules** option in the AD-PowerAdmin Management submenu fetches the latest module files from GitHub and applies them locally without requiring a manual file comparison or replacement.
+
+### Update Channels
+
+The update source is controlled by `$global:UpdateChannel` in `AD-PowerAdmin_settings.ps1`.
+
+| Channel | Value | Source |
+|---|---|---|
+| Release (default) | `'Release'` | Latest officially tagged GitHub release |
+| Development | `'Development'` | Live `main` branch (latest committed work) |
+
+Use `'Release'` in production environments. Use `'Development'` if you are running a pre-release build and need fixes that have not yet been packaged into a release.
+
+### What the Update Process Does
+
+1. Reads `$global:UpdateChannel` to determine the Git ref (`main` or the latest release tag).
+2. For the Release channel, queries the GitHub Releases API to resolve the current tag.
+3. Discovers every `.psm1` and `.psd1` file in the local `Modules/` directory.
+4. Downloads each file from `raw.githubusercontent.com` using the resolved ref.
+5. Compares the remote content to the local copy.
+   - If identical: reports the file as up to date; no changes are made.
+   - If different: backs up the existing local file to `Reports\ModuleBackups\{timestamp}\`, then overwrites it with the downloaded version.
+   - If the file does not exist on the remote (local-only module): skips with a warning.
+6. Prints a summary of updated, up-to-date, and skipped files.
+
+### After Updating
+
+PowerShell loads module code at import time. Updated files on disk are not reflected in a running session until the session is restarted. After running an update, close and reopen the PowerShell console before relying on the new module behaviour.
+
+### Backup Location
+
+Pre-update copies of changed files are saved to:
+
+```
+Reports\ModuleBackups\{yyyyMMdd_HHmmss}\
+```
+
+The `Reports\` directory is created automatically by AD-PowerAdmin at startup. Each update run creates its own timestamped subfolder so multiple update histories are preserved side by side.
