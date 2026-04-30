@@ -6,8 +6,8 @@ The Honeytoken module (`AD-PowerAdmin_Honeypot`) deploys and monitors a hardened
 
 The module manages the full lifecycle:
 
-- **Install:** Interactive wizard provisions the account with hardened attributes, creates a deny-logon security group, writes configuration to the settings file, and schedules hourly automated monitoring.
-- **Monitor:** An hourly scheduled task queries all domain controllers for Security log events involving the honeytoken account and sends an email alert if any are detected.
+- **Install:** Interactive wizard provisions the account with hardened attributes, creates a deny-logon security group, writes configuration to the settings file, and schedules automated monitoring on a configurable interval (default: 15 minutes).
+- **Monitor:** A scheduled task runs on a configurable interval, queries the Windows Security Event Log on all domain controllers for events involving the honeytoken account, and sends an email alert if any are detected.
 - **Review:** An interactive report lets administrators manually query honeytoken activity across any time range and export results to CSV.
 - **Verify:** A safety check validates the account has not accumulated dangerous privileges since deployment.
 - **Remove:** A step-by-step decommissioning workflow removes the scheduled task, group memberships, the account itself (optionally), and clears the configuration.
@@ -112,7 +112,7 @@ No manual GPO configuration is required. The deny-logon group, its GPO, and the 
 
 ## Monitored Events
 
-The hourly monitor and the interactive report both search for these Security log event IDs:
+The automated monitor and the interactive report both search for these Windows Security Event Log event IDs:
 
 | Event ID | Source | Meaning | Severity |
 |---|---|---|---|
@@ -130,13 +130,13 @@ All other events indicate an authentication attempt was made but did not succeed
 
 ## Detection Methodology
 
-### Hourly Monitor (Start-HoneypotMonitor)
+### Configurable-Interval Monitor (Start-HoneypotMonitor)
 
-The unattended monitor runs via the AD-PowerAdmin_HoneypotMonitor Windows scheduled task, which is created during installation and runs every hour. The monitor:
+The unattended monitor runs via the AD-PowerAdmin_HoneypotMonitor Windows scheduled task, created during installation. The task fires at the interval configured in `$global:HoneypotMonitorIntervalMinutes` (default: 15 minutes). The monitor:
 
 1. Verifies that $global:HoneypotAudit is $true and $global:HoneypotUsername is set.
-2. Queries all domain controllers using Get-ADDomainController -Filter *.
-3. For each DC, searches the Security event log for event IDs 4624, 4625, 4768, 4771, and 4740 within the past hour using Get-WinEvent with a FilterHashtable.
+2. Enumerates all domain controllers in the domain using Get-ADDomainController -Filter *.
+3. For each domain controller, searches the **Windows Security Event Log** (`Security` channel) on that DC for event IDs 4624, 4625, 4768, 4771, and 4740 using Get-WinEvent with a FilterHashtable. The lookback window is the configured interval plus one minute (e.g., 16 minutes when the interval is 15) to prevent timing gaps between consecutive task runs.
 4. Enriches each event with XML EventData field extraction (TargetUserName, IpAddress, WorkstationName, LogonType, AuthenticationPackageName, ProcessName).
 5. Filters results to events where TargetUserName matches the configured honeytoken username.
 6. If events are found, classifies each as CRITICAL or HIGH based on event ID.
@@ -145,6 +145,8 @@ The unattended monitor runs via the AD-PowerAdmin_HoneypotMonitor Windows schedu
 9. Exports a timestamped CSV of full event details to $global:ReportsPath.
 
 The monitor takes no action when no events are found, which is the expected normal state.
+
+Each domain controller is queried independently because Active Directory authentication events are written to the Security Event Log on the DC that handled the authentication request. A password spray that reaches the domain may be processed by any DC, so all DCs must be queried to ensure complete coverage.
 
 ### Alert Contents
 
@@ -157,13 +159,13 @@ Each alert email includes:
 
 ### Interactive Report (Show-HoneypotReport)
 
-The interactive report queries the same events across a user-selected time range (1 hour, 24 hours, 7 days, or custom) and displays a summary table. Full details can be exported to CSV.
+The interactive report queries the same events (IDs 4624, 4625, 4768, 4771, 4740) from the **Windows Security Event Log** on every domain controller, using the same `Get-ADDomainController -Filter *` enumeration as the automated monitor. The time range is user-selected (1 hour, 24 hours, 7 days, or custom) rather than driven by the scheduled-task interval. Results are displayed in a severity-classified summary table. Full details can be exported to CSV.
 
 ---
 
 ## Safety Validation
 
-The Test-HoneytokenUserSafety function checks eight criteria after provisioning and on demand:
+The Test-HoneytokenUserSafety function checks nine criteria after provisioning and on demand:
 
 1. Account is enabled (disabled account cannot generate detection events)
 2. No SPNs configured (SPNs would expose the account to Kerberoasting)
@@ -173,6 +175,7 @@ The Test-HoneytokenUserSafety function checks eight criteria after provisioning 
 6. Deny-logon GPO exists (`AD-PowerAdmin_HoneypotDenyLogon` is present in the domain)
 7. Deny-logon GPO is linked to the domain root (restriction is in scope for all domain computers)
 8. No membership in privileged groups (Domain Admins, Enterprise Admins, Schema Admins, Administrators, Backup Operators, Account Operators, Server Operators, Print Operators, Replicator, Enterprise Key Admins, Key Admins)
+9. Scheduled task repetition interval matches `$global:HoneypotMonitorIntervalMinutes` (confirms the task was not modified outside the wizard and the lookback window is correctly aligned to the task frequency)
 
 The safety check is run automatically at the end of the provisioning wizard and is available from the menu on demand for ongoing verification.
 
@@ -231,9 +234,9 @@ The module registers one entry in $global:UnattendedJobs:
 
 | Job Key | Daily | Description |
 |---|---|---|
-| HoneypotHourlyMonitor | $false | Hourly monitor; triggered by its own scheduled task |
+| HoneypotHourlyMonitor | $false | Configurable-interval monitor; triggered by its own scheduled task |
 
-The HoneypotHourlyMonitor job is not included in the Daily run (Daily = $false). It has its own Windows scheduled task (AD-PowerAdmin_HoneypotMonitor) that fires every hour and calls:
+The HoneypotHourlyMonitor job is not included in the Daily run (Daily = $false). It has its own Windows scheduled task (AD-PowerAdmin_HoneypotMonitor) that fires every `$global:HoneypotMonitorIntervalMinutes` minutes (default: 15) and calls:
 
 ```
 PowerShell.exe -NonInteractive -NoProfile -File "AD-PowerAdmin.ps1" -Unattended -JobName 'HoneypotHourlyMonitor'
@@ -241,22 +244,21 @@ PowerShell.exe -NonInteractive -NoProfile -File "AD-PowerAdmin.ps1" -Unattended 
 
 ### Settings File
 
-The module reads four variables from AD-PowerAdmin_settings.ps1:
+The module reads five variables from AD-PowerAdmin_settings.ps1:
 
 | Variable | Type | Default | Purpose |
 |---|---|---|---|
-| $global:HoneypotAudit | bool | $false | Enables or disables the hourly monitor |
+| $global:HoneypotAudit | bool | $false | Enables or disables the automated monitor |
+| $global:HoneypotMonitorIntervalMinutes | int | 15 | How often the scheduled task fires (minutes); also controls the Security Event Log lookback window (interval + 1 minute) |
 | $global:HoneypotUsername | string | '' | sAMAccountName of the honeytoken account |
 | $global:HoneypotDenyGroup | string | 'GG_Honeytoken_DenyLogon' | Name of the deny-logon security group |
 | $global:HoneypotOU | string | '' | OU DN where the account was created |
 
-The provisioning wizard writes all four variables during installation. The removal workflow resets them to defaults. No other module writes to these variables.
+The provisioning wizard writes all five variables during installation. The removal workflow resets them to defaults. No other module writes to these variables.
 
 ### Scheduled Task
 
-The AD-PowerAdmin_HoneypotMonitor scheduled task is created by New-HoneypotScheduledTask during installation. It runs under the sMSA account (ADPowerAdmMSA$) if the AD-PowerAdmin installer has been run, or under the current user as a fallback. It triggers at the next whole hour after installation and repeats every hour indefinitely.
-
-The task is removed during Remove-HoneypotAccount or can be removed manually from Task Scheduler.
+The AD-PowerAdmin_HoneypotMonitor scheduled task is created by New-HoneypotScheduledTask during installation. It runs under the sMSA account (ADPowerAdmMSA$) if the AD-PowerAdmin installer has been run, or under the current user as a fallback. The task triggers `$global:HoneypotMonitorIntervalMinutes` minutes after installation and repeats on that same interval indefinitely. Changing `$global:HoneypotMonitorIntervalMinutes` in the settings file and re-running the installation wizard (which recreates the task) applies the new interval. The task is removed during Remove-HoneypotAccount or can be removed manually from Task Scheduler.
 
 ---
 
@@ -266,6 +268,6 @@ This capability is implemented as a dedicated module rather than being added to 
 
 1. **Lifecycle complexity.** The honeytoken feature has a distinct installation workflow that writes to the settings file and creates a Windows scheduled task. This installation logic belongs in a dedicated module, not in a general-purpose audit module.
 
-2. **Independent scheduling.** The monitor must run hourly. The existing daily runner ($global:UnattendedJobs with Daily = $true) runs once per day. A dedicated scheduled task gives the hourly monitor its own independent trigger without coupling it to the daily runner's timing.
+2. **Independent scheduling.** The monitor must run on a short, configurable interval (default: 15 minutes). The existing daily runner ($global:UnattendedJobs with Daily = $true) runs once per day. A dedicated scheduled task gives the monitor its own independent trigger without coupling it to the daily runner's timing.
 
 3. **Scope separation.** Audit functions in AD-PowerAdmin_Audits.psm1 are passive observers of existing AD state. The Honeypot module actively creates and manages an AD object for deception purposes. This operational distinction warrants a separate module boundary.
