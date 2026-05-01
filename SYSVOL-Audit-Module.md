@@ -613,7 +613,7 @@ is permanently decommissioned and, if so, update the GPO to remove the reference
 - `Modules/AD-PowerAdmin_SysvolAudit.psm1`
 - `Modules/AD-PowerAdmin_SysvolAudit.psd1`
 
-**Module version:** 1.0 | **Channel:** Beta
+**Module version:** 1.0 | **Channel:** Production
 
 **Main menu entry:**
 `SYSVOL Security Audit` -> opens `Enter-SubMenu 'SysvolAuditMenu'`

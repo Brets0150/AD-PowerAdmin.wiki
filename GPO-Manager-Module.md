@@ -206,4 +206,4 @@ Modules/
 
 **Settings variables:** None. This module adds nothing to `AD-PowerAdmin_settings.ps1`. All inputs are provided by callers at call time.
 
-**Channel:** Alpha. Not yet validated on production domain infrastructure.
+**Channel:** Beta. Validated on production domain infrastructure via Honeypot module integration; no known issues.
