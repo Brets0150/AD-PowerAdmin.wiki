@@ -7,7 +7,8 @@ configurable variable in `AD-PowerAdmin_settings.ps1`, section by section, from 
 selection. It displays each variable's current value as the default, prompts for a new value, and
 writes the updated file only after explicit confirmation.
 
-Before writing, the wizard creates a `.bak` backup of the original file. The wizard never modifies
+Before writing, the wizard creates a read-only backup of the original file (`.txt` extension,
+read-only attribute set). The wizard never modifies
 any variable that the user does not explicitly change.
 
 ---
