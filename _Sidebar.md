@@ -5,7 +5,7 @@
 ---
 
 ### Getting Started
-- [[Install | Installation]]
+- [[Installation | Install]]
 - [[Settings-Wizard | Settings & Configuration]]
 - [[Email-Configuration-Test | Email Configuration]]
 
