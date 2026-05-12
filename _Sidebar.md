@@ -49,3 +49,16 @@
 
 ### Research
 - [Research Overview](Research/_Overview)
+- [AD Audit Policy Baseline](Research/AD_Audit_Policy_Baseline_Dossier)
+- [AS-REP Roasting Audit & Remediation](Research/ASREP_Roasting_Audit_Remediation_Methodology)
+- [Empty Password / PasswordNotRequired Remediation](Research/AD_Empty_Password_PasswordNotRequired_Audit_Remediation)
+- [Exchange AD Permission Escalation](Research/exchange_ad_permission_escalation)
+- [GPO Management Methodology](Research/GPO_Management_Methodology)
+- [Honeytoken Password Spray Detection](Research/AD_Honeytoken_User_Password_Spray_Detection_Methodology)
+- [Hybrid AD / Entra Inactive User Detection](Research/Hybrid_AD_Inactive_User_Detection_Methodology)
+- [Hybrid AD / Entra Inactive User (PowerShell)](Research/Hybrid_AD_Entra_PowerShell_Inactive_User_Methodology)
+- [Machine Account Quota Audit](Research/ad_machine_account_quota_audit)
+- [NTLMv1 / NTLMv2 Audit & Remediation](Research/AD_NTLMv1_NTLMv2_Audit_Remediation_Dossier)
+- [SMB Admin Shares Abuse Remediation](Research/SMB_Windows_Admin_Shares_Abuse_Audit_Remediation_Methodology)
+- [SMB Signing GPO Dossier](Research/smb_signing_gpo_dossier)
+- [SYSVOL Script Abuse Methodology](Research/AD_SYSVOL_Script_Abuse_Merged_Methodology)
