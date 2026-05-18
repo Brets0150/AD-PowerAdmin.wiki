@@ -21,13 +21,22 @@ Queries the `Microsoft-Windows-NTLM/Operational` log on every domain controller 
 - Fields: TimeCreated, UserName, DomainName, SourceComputer, SourceIpAddress, TargetServer, DomainController.
 - Option to export full results to CSV in the Reports directory.
 
+When no events are found, the output explicitly reports each version separately (`[OK] NTLMv1 : No events detected` / `[OK] NTLMv2 : No events detected`) rather than a generic "no events" message, making it unambiguous which protocol versions were audited and found clear.
+
 ### Daily Automated Summary Report
 
 Unattended job key: `NTLMAuthDailySummary`
 
 When enabled, runs as part of the daily scheduled job set. Queries all domain controllers for the past 24 hours of NTLM events, builds a grouped summary by NTLM version and source, exports a full CSV, and emails the summary to the administrator.
 
-NTLMv1 events are flagged explicitly in the email subject and body as high risk. NTLMv2 events are listed separately. The report groups activity by user and source computer, with first-seen and last-seen timestamps, to help identify recurring dependencies.
+The email subject always includes per-version status so the security posture is visible from the inbox without opening the message:
+
+- Events found: `[AD-PowerAdmin] Daily NTLM Auth Summary - YYYY-MM-DD - NTLMv1: 3 DETECTED | NTLMv2: 47`
+- No events: `[AD-PowerAdmin] Daily NTLM Auth Summary - YYYY-MM-DD - No NTLMv1 or NTLMv2 Detected`
+
+The email body NTLMv1 and NTLMv2 count lines append `[NOT DETECTED]` when a version's count is zero, providing an explicit clear status. When no events at all are recorded, the body lists NTLMv1 and NTLMv2 status on separate lines to match the interactive display.
+
+NTLMv1 events are flagged explicitly as high risk. NTLMv2 events are listed separately. The report groups activity by user and source computer, with first-seen and last-seen timestamps, to help identify recurring dependencies.
 
 ---
 
