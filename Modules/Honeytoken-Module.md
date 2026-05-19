@@ -7,6 +7,7 @@ The Honeytoken module (`AD-PowerAdmin_Honeypot`) deploys and monitors a hardened
 The module manages the full lifecycle:
 
 - **Install:** Interactive wizard provisions the account with hardened attributes, creates a deny-logon security group, writes configuration to the settings file, and schedules automated monitoring on a configurable interval (default: 15 minutes).
+- **Configure:** Post-install configuration wizard to adjust runtime settings (monitoring enable/disable, check interval, Kerberoasting SPN, monitor mode) without removing and reinstalling the account.
 - **Monitor:** A scheduled task runs on a configurable interval, queries the Windows Security Event Log on all domain controllers for events involving the honeytoken account, and sends an email alert if any are detected.
 - **Review:** An interactive report lets administrators manually query honeytoken activity across any time range and export results to CSV.
 - **Verify:** A safety check validates the account has not accumulated dangerous privileges since deployment.
@@ -384,6 +385,41 @@ Calls `Start-HoneypotMonitor` immediately. If triggered after option [1], [2], o
 
 ---
 
+## Post-Install Configuration Wizard
+
+`Edit-HoneypotSettings` provides a step-by-step wizard for changing honeytoken runtime settings after the account has been provisioned. It is available from the Honeytoken Management submenu as **Configure Settings**.
+
+### What Can Be Changed
+
+| Setting | What It Does | AD Side Effect |
+|---|---|---|
+| `HoneypotAudit` | Enable or disable the monitoring scheduled task | None |
+| `HoneypotMonitorIntervalMinutes` | How often the monitor checks Security logs | Recreates the scheduled task with the new interval |
+| `HoneypotSPN` | Add, change, or remove the Kerberoasting bait SPN | Updates `ServicePrincipalNames` on the AD account |
+| `HoneypotMonitorMode` | Switch between Centralized and Decentralized | None (controls which DCs are queried at runtime) |
+
+### What Cannot Be Changed Here
+
+Settings that require creating a new AD account, moving the account, or restructuring the deny-logon group must be done via **Remove Honeypot Account** followed by **Install Honeypot Account**:
+
+- `HoneypotUsername` -- changing the monitored account requires creating a new account and removing the old one
+- `HoneypotOU` -- moving the account to a different OU requires an AD move operation
+- `HoneypotDenyGroup` -- changing the deny-logon group requires updating the GPO and group memberships
+
+The wizard displays these as read-only values with a note to remove and reinstall.
+
+### SPN Update Behavior
+
+When adding, changing, or removing the Kerberoasting bait SPN, the wizard applies the AD change immediately (via `Set-ADUser -ServicePrincipalNames`) before prompting for final confirmation. This is necessary because the AD operation can fail (e.g., SPN conflict on another account) and the result needs to be known before the settings file is updated. If the administrator cancels the settings file write after the SPN was already changed in AD, a warning is displayed and the wizard can be re-run to sync the settings file.
+
+When adding a new SPN, the wizard checks for SPN conflicts on other accounts before proceeding. If the requested SPN is already registered elsewhere, the operation is skipped with a warning.
+
+### Scheduled Task Recreation
+
+When `HoneypotMonitorIntervalMinutes` is changed, the wizard calls `New-HoneypotScheduledTask` automatically after writing the settings file. This removes the existing `AD-PowerAdmin_HoneypotMonitor` task and creates a new one with the updated interval and trigger time. No manual Task Scheduler changes are required.
+
+---
+
 ## Framework Integration
 
 ### Module Location
@@ -399,12 +435,13 @@ The module is discovered automatically by the AD-PowerAdmin module loader. No ch
 
 ### Menu Registration
 
-The module registers a single main menu entry (Honeytoken Management) that opens a submenu with seven actions:
+The module registers a single main menu entry (Honeytoken Management) that opens a submenu with eight actions:
 
 ```
 Main Menu
   |-- Honeytoken Management
         |-- Install Honeypot Account
+        |-- Configure Settings
         |-- View Activity Report
         |-- Verify Account Safety
         |-- Remove Honeypot Account
@@ -441,11 +478,11 @@ The module reads seven variables from AD-PowerAdmin_settings.ps1:
 | $global:HoneypotMonitorMode | string | 'Centralized' | Monitor mode: 'Centralized' (remote query all DCs) or 'Decentralized' (local query only) |
 | $global:HoneypotSPN | string | '' | Kerberoasting bait SPN set on the account; gates Event 4769 monitoring and the detection test SPN trigger; empty means no bait SPN was configured |
 
-The provisioning wizard writes the first five variables and `$global:HoneypotSPN` during installation. The removal workflow resets them to defaults. `$global:HoneypotMonitorMode` is set manually or via the lite settings file generated by `Install-HoneypotDecentralized`. No other module writes to these variables.
+The provisioning wizard (`Install-HoneypotAccount`) writes the first five variables and `$global:HoneypotSPN` during installation. The removal workflow resets them to defaults. The post-install configuration wizard (`Edit-HoneypotSettings`) can update all seven variables without reinstalling. `$global:HoneypotMonitorMode` is also written by the lite settings file generated by `Install-HoneypotDecentralized` for decentralized DC deployments. No other module writes to these variables.
 
 ### Scheduled Task
 
-**Centralized (central server):** The AD-PowerAdmin_HoneypotMonitor scheduled task is created by New-HoneypotScheduledTask during installation. It runs under the sMSA account (ADPowerAdmMSA$) if the AD-PowerAdmin installer has been run, or under the current user as a fallback. The task triggers `$global:HoneypotMonitorIntervalMinutes` minutes after installation and repeats on that same interval indefinitely. Changing `$global:HoneypotMonitorIntervalMinutes` in the settings file and re-running the installation wizard (which recreates the task) applies the new interval. The task is removed during Remove-HoneypotAccount or can be removed manually from Task Scheduler.
+**Centralized (central server):** The AD-PowerAdmin_HoneypotMonitor scheduled task is created by New-HoneypotScheduledTask during installation. It runs under the sMSA account (ADPowerAdmMSA$) if the AD-PowerAdmin installer has been run, or under the current user as a fallback. The task triggers `$global:HoneypotMonitorIntervalMinutes` minutes after installation and repeats on that same interval indefinitely. Changing the interval via the **Configure Settings** wizard (`Edit-HoneypotSettings`) automatically recreates the task with the new interval. The task is removed during Remove-HoneypotAccount or can be removed manually from Task Scheduler.
 
 **Decentralized (per DC):** The AD-PowerAdmin_HoneypotMonitor scheduled task on each DC is deployed by the `AD-PowerAdmin_HoneypotDCMonitor` GPO via Group Policy Preferences. No PSRemoting or WinRM is required. The task always runs as `NT AUTHORITY\System` (S4U logon, no stored password) with highest run level. It fires on the same `$global:HoneypotMonitorIntervalMinutes` interval used by the central installation. The task is removed by deleting the GPO via `Remove-HoneypotDecentralized`, which triggers GP to remove the task from all DCs on the next refresh.
 

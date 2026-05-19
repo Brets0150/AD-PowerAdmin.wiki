@@ -239,7 +239,7 @@ Pay close attention to principals with:
 - `GenericWrite`
 - `WriteProperty` on group membership
 
-## BloodHound Audit
+## AD Attack Path Audit
 
 Look for attack paths involving:
 
@@ -448,7 +448,7 @@ Recommended controls:
 [ ] EWS subscriptions are disabled or restricted if not required.
 [ ] Alerts exist for DCSync rights being added.
 [ ] Alerts exist for changes to Exchange privileged groups.
-[ ] BloodHound no longer shows Exchange-to-domain escalation paths.
+[ ] AD attack path enumeration tools no longer show Exchange-to-domain escalation paths.
 ```
 
 ## Risk Rating

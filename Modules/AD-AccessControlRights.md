@@ -54,7 +54,7 @@ test.admin     All             BUILTIN\Administrators DC=acme,DC=com
 ```
 
 ###  **Audit High Risk Ad-ACEs**
- Audit AD objects with high-risk ACEs on the root domain. Discover basic user accounts that, inadvertently, have more permissions than they should. Think of this as a less intrusive version of Bloodhound without the pretty graphics and more basic.
+ Audit AD objects with high-risk ACEs on the root domain. Discover basic user accounts that, inadvertently, have more permissions than they should. Think of this as a less intrusive version of AD attack path enumeration tools, without the graphical interface, and more basic.
 
 **Example Output**
 ```

@@ -78,7 +78,7 @@ Network access to TCP port 445 on the target is also required.
 Typical lateral movement chain using admin shares:
 
 1. Obtain valid credentials or an NTLM hash (via credential dumping, phishing, or exploitation).
-2. Enumerate reachable SMB hosts over TCP 445 (net view, nmap, BloodHound, or similar).
+2. Enumerate reachable SMB hosts over TCP 445 (net view, nmap, AD enumeration tools, or similar).
 3. Authenticate to the target's `IPC$` share to establish a session.
 4. Access `ADMIN$` or `C$` to copy a payload, tool, or malware binary to the target.
 5. Trigger execution using one of:
@@ -92,10 +92,10 @@ Typical lateral movement chain using admin shares:
 
 Common tooling:
 - **PsExec** -- Original Sysinternals tool; writes a service binary to `ADMIN$`
-- **Impacket smbexec, psexec.py** -- Python implementations of the same technique
-- **Cobalt Strike** -- Commercial C2 with SMB lateral movement built in
-- **BloodHound + SharpHound** -- Enumerate admin rights; identify viable SMB pivot paths
-- **Mimikatz** -- Credential dumping to obtain hashes for pass-the-hash
+- **Open-source SMB attack frameworks** -- Python-based implementations of the same technique
+- **Commercial C2 frameworks** -- Include built-in SMB lateral movement capabilities
+- **AD attack path enumeration tools** -- Enumerate admin rights; identify viable SMB pivot paths
+- **Credential dumping tools** -- Extract credential hashes for use in pass-the-hash attacks
 
 ---
 

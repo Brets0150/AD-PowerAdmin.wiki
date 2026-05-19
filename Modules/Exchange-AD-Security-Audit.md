@@ -225,7 +225,7 @@ Exchange Windows Permissions holds WriteDACL on DC=example,DC=com. An attacker:
 1. Compromises any account that is a member of Exchange Windows Permissions.
 2. Uses `WriteDACL` to grant an attacker-controlled account `DS-Replication-Get-Changes`
    and `DS-Replication-Get-Changes-All` on the domain root.
-3. Runs DCSync (for example, with Mimikatz `lsadump::dcsync /all /csv`) to extract every
+3. Uses DCSync (via credential extraction tools) to extract every
    NT hash in the directory, including KRBTGT.
 4. Uses the KRBTGT NT hash to forge Golden Tickets. Golden Tickets are valid for the
    lifetime of the ticket (default 10 hours, renewable for 7 days) and survive password

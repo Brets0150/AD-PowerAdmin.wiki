@@ -194,6 +194,7 @@ The following functions are intended for use by other AD-PowerAdmin modules.
 | `Get-GPOAdvancedAuditPolicy` | Read Advanced Audit Policy subcategories from a GPO's audit.csv | `-GpoName` |
 | `Search-GPOSetting` | Detect existing GPOs covering a registry setting | `-Key`, `-ValueName`, `-ExpectedValue` |
 | `Search-GPOSecuritySetting` | Scan all GPO security templates for a list of Section + Key settings; returns exact and partial matches | `-Settings` (array of `@{Section;Key;ExpectedValue}`), `-Force` |
+| `Search-GPOContent` | Generalized domain-wide GPO content scanner; searches Registry, SecurityTemplate, or AdvancedAuditPolicy content across all GPOs via a single function | `-ContentType`, type-specific params, `-Force` |
 | `New-ADPAGPO` | Create a new GPO (idempotent) | `-Name`, `-Description`, `-Force`, `-WhatIf` |
 | `Set-GPORegistrySetting` | Apply a registry-backed policy setting to a GPO | `-GpoName`, `-Key`, `-ValueName`, `-Type`, `-Value` |
 | `Set-GPOPermission` | Configure security filtering on a GPO | `-GpoName`, `-TargetName`, `-TargetType`, `-PermissionLevel` |

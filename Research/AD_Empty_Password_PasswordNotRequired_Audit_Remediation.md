@@ -33,7 +33,7 @@ Potential attacker impact:
 - Access to file shares, internal applications, VPN, RDP, WinRM, or other AD-backed services
 - Lateral movement using the account's permissions
 - Privilege escalation if the account has delegated rights, local admin rights, or privileged group membership
-- Expansion of attack paths through BloodHound-style relationships such as `AdminTo`, `GenericAll`, `GenericWrite`, `WriteDacl`, or `AddMember`
+- Expansion of attack paths through AD attack graph relationships such as `AdminTo`, `GenericAll`, `GenericWrite`, `WriteDacl`, or `AddMember`
 
 ## Common Causes
 

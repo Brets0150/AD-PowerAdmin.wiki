@@ -46,7 +46,7 @@ first half.
 
 ### Credential Dumping
 
-Tools such as Mimikatz, Impacket secretsdump, and CrackMapExec retrieve LM hashes from:
+Credential dumping and network attack tools retrieve LM hashes from:
 
 - The local SAM database on domain-joined machines.
 - The NTDS.dit database on domain controllers (when extracted via VSS or DCSync).

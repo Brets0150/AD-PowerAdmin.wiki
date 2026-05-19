@@ -219,6 +219,41 @@ After linking, run `gpupdate /force` on target systems or wait for the next Grou
 
 ---
 
+## Competing GPO Detection
+
+When the compliance check finds at least one non-compliant `Audit Subcategory` setting,
+`Start-ADPAuditPolicyCheck` automatically scans all domain GPOs for Advanced Audit Policy
+content before displaying results. This scan calls `Search-GPOContent -ContentType
+AdvancedAuditPolicy` from the GPO Manager module and passes the full result set to the
+display function.
+
+Under each non-compliant `Audit Subcategory` finding, the output shows one of two things:
+
+**Competing GPOs found:**
+```
+         Competing GPOs:
+           GPO: 'Default Domain Policy' -> No Auditing
+           GPO: 'ADPA-AuditPolicy-DomainControllers' -> Success and Failure
+```
+Each line names the GPO and the value it configures for that subcategory. The ADPA
+enforcement GPO appears if it has the subcategory configured -- its presence alongside
+a non-compliant machine reading confirms that a higher-precedence GPO is winning the
+Resultant Set of Policy (RSoP) evaluation.
+
+**No competing GPOs found:**
+```
+         Competing GPOs: None found -- check GPO link, security filter, or WMI filter.
+```
+When no GPO in the domain configures the subcategory at all, the problem is not a
+value conflict -- it is a GPO application failure. Common causes: the enforcement GPO
+is not linked to the OU containing the target computer, a security group filter is
+excluding the computer account, or a WMI filter is blocking application.
+
+**Performance:** The GPO scan is skipped entirely on fully-compliant systems, so there
+is no overhead when all settings pass.
+
+---
+
 ## Severity Model
 
 | Severity | Console display | Typical cases |
