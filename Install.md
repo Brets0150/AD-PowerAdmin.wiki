@@ -38,9 +38,11 @@ There are two ways to configure settings:
 
 The Configuration Wizard is the recommended approach. It guides you through every settings section interactively, validates Active Directory OU distinguished names live, and automatically backs up the settings file before writing any changes.
 
-Launch the script and open the wizard from the main menu:
+Launch the script, then navigate to the wizard using the following menu path:
 
     PS C:\Scripts> ./AD-PowerAdmin.ps1
+
+Main menu --> **AD-PowerAdmin Management** --> **Configure Settings Wizard**
 
 Work through each settings section and fill in every value marked `[Mandatory]`. When the wizard is complete, **exit the script entirely** before proceeding to Step 3. This is required so that the next launch reads the updated global variable values from the freshly written settings file.
 
@@ -56,7 +58,9 @@ Relaunch the script and run the installer from the Installer sub-menu:
 
     PS C:\Scripts> ./AD-PowerAdmin.ps1
 
-From the main menu, navigate to the **Installer** sub-menu and select the **Install** option.
+Navigate to the installer using the following menu path:
+
+Main menu --> **AD-PowerAdmin Management** --> **Install AD-PowerAdmin**
 
 The installer makes the following changes to Active Directory to enable unattended scheduled execution:
 

@@ -29,9 +29,11 @@ The file must be named `weak-passwords.txt` and reside in the same directory as 
 
 ## Notification and Enforcement Workflow
 
-Users will be notified by email if their password is weak or breached. After notification, users have a configurable number of days to change their password (default is 3 days). If they have not changed it within that window, the **User must change password at next logon** flag is set on their account automatically.
+When the password audit is enabled in `AD-PowerAdmin_settings.ps1`, the audit runs every day at 9 AM as part of the daily scheduled task. Each daily run checks all user accounts against the weak password dictionary and the HIBP breach database. Any user whose password is found to be weak or breached is notified by email at that time.
 
-On the first day of each month the script sends a summary email to the configured admin address with a full audit report.
+After notification, users have a configurable number of days to change their password (default is 3 days). If they have not changed it within that window, the **User must change password at next logon** flag is set on their account automatically.
+
+The daily audit detects and notifies -- it does not send a summary report every day. On the first day of each month the script sends a separate summary email to the configured admin address with a full password audit report covering all findings.
 
 # Process Flow
 <div align="center">
@@ -44,6 +46,6 @@ On the first day of each month the script sends a summary email to the configure
 - You must update the settings in `AD-PowerAdmin_settings.ps1` to match your AD setup before running the audit.
 - The follow-up process to ensure users change their password is handled via a Windows scheduled task created automatically by the script.
 - The process by which password data is pulled uses a DCSync. This can trigger an alert in your SIEM. A DCSync is not an attack — it is a normal replication process — but attackers are known to abuse it to retrieve password hashes.
-- If non-user accounts show the warning 'These administrative accounts are allowed to be delegated to a service', this may be a false positive. See this post for more details: https://cybergladius.social/@CyberGladius/109649278142902592
+- If non-user accounts show the warning 'These administrative accounts are allowed to be delegated to a service', this may be a false positive. See this post for more details: https://social.cybergladius.com/@CyberGladius/109649278142902592
 
 #

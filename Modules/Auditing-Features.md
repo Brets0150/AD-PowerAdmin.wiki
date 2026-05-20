@@ -3,7 +3,7 @@
 ## Audit for AD Security Best Practices
 This audit will look for many small security and best practices recommendations. Most of the tests are simple but could leave an AD server open to attack. Test performed include the following.
 
-    - Unprivileged accounts with "adminCount=1" attribute set. [REF-LINK](https://cybergladius.social/@CyberGladius/109649278142902592)
+    - Unprivileged accounts with "adminCount=1" attribute set. [REF-LINK](https://social.cybergladius.com/@CyberGladius/109649278142902592)
     - Users and computers with non-default Primary Group IDs.
     - Disabled accounts with Group Membership other than 'Domain Users' group.
     - Check if default "Computer" folder in AD has computer objects in it.
