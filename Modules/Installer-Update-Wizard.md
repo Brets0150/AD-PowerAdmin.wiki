@@ -66,9 +66,12 @@ The update channel is controlled by `$global:UpdateChannel` in `AD-PowerAdmin_se
 | Value | Source |
 |---|---|
 | `Release` (default) | Latest tagged GitHub Release |
+| `Beta` | Latest pre-release tagged GitHub Release |
 | `Development` | `main` branch (latest uncommitted work) |
 
-Use `Development` only in lab or staging environments. Production deployments should use `Release`.
+Use `Beta` to receive pre-release builds packaged as GitHub Releases without pulling raw
+development code from the main branch. Use `Development` only in lab or staging environments.
+Production deployments should use `Release`.
 
 ---
 
@@ -110,6 +113,7 @@ Rename-Item -Path .\AD-PowerAdmin.ps1.txt -NewName AD-PowerAdmin.ps1
 - **Menu path:** AD-PowerAdmin Management > Update Main Script
 - **Exported:** Yes (`FunctionsToExport` in `AD-PowerAdmin_Installer.psd1`)
 - **Depends on:** `Get-ADPowerAdminLatestReleaseTag` (private, same module) for Release channel
+  tag resolution; `Get-ADPowerAdminLatestPrereleaseTag` (private, same module) for Beta channel
   tag resolution; `Set-BackupFileProtection` (private, same module) for backup hardening.
 - **No unattended job:** This operation requires interactive confirmation and is not registered
   in `$global:UnattendedJobs`.

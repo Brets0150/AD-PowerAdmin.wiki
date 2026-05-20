@@ -19,7 +19,24 @@ After updating the AD-PowerAdmin file you can then run the AD-PowerAdmin scripts
 
     PS C:\Scripts> ./AD-PowerAdmin.ps1
 
-AD-PowerAdmin can be run manually, on-demand, or installed for full automation. To install the fully automated version, manually run the script, and in the main menu, enter "i" and enter to start the installer process.
+AD-PowerAdmin can be run manually on-demand, or installed for full unattended automation. To install the fully automated version, follow this sequence:
+
+1. Launch the script.
+
+       PS C:\Scripts> ./AD-PowerAdmin.ps1
+
+2. From the main menu, open the **Configuration Wizard** and work through each settings section. At minimum, fill in every value marked `[Mandatory]`. The wizard validates OU distinguished names live and creates a backup of the settings file before writing any changes.
+
+3. When the wizard is complete, **exit the script entirely** (do not proceed to the installer from the same session). This step is required so that the next launch picks up the updated global variable values from the freshly written settings file.
+
+4. Relaunch the script.
+
+       PS C:\Scripts> ./AD-PowerAdmin.ps1
+
+5. From the main menu, navigate to the **Installer** sub-menu.
+
+6. Select the **Install** option. The installer will configure Active Directory and create the scheduled task using the settings you just saved.
+
  The install process does a few things that are required to manage Windows Scheduled Tasks automatically. To manage schedule tasks, the following configurations are made to Active Directory.
 
  - A standalone Managed Service(sMSA) account named "ADPowerAdmMSA" is created. The sMSA account, "ADPowerAdmMSA", user account is restricted to the one computer it is installed on.
