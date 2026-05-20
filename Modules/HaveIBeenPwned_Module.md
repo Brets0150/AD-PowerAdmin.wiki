@@ -12,6 +12,8 @@ All module actions are grouped under a single **Manage HIBP Database** entry in 
 
 ## Sub-Menu Options
 
+To reach these options: from the **Main Menu**, select **Manage HIBP Database**. The sub-menu will open with the following choices.
+
 | Option | Description |
 |---|---|
 | Update HIBP Database | Downloads or incrementally refreshes the NTLM hash database and weak password list. Shows available disk space and warns about the ~70 GB first-time download before proceeding. |
@@ -89,7 +91,7 @@ Edit `AD-PowerAdmin_settings.ps1` and decide whether to use single-file or direc
 
 ### Step 2 -- Download the hash database
 
-Select **Update HIBP Database** from the sub-menu.
+From the **Main Menu**, select **Manage HIBP Database** to open the sub-menu, then select **Update HIBP Database**.
 
 On the first run you will see a warning about the ~70 GB download size. The warning also displays the available free space on the target drive so you can confirm there is enough room before proceeding. After you confirm, the download begins. Depending on your connection speed this may take several hours.
 
@@ -97,17 +99,43 @@ After the hash database is downloaded, the module automatically downloads the la
 
 ### Step 3 -- Verify readiness
 
-Select **Test HIBP Readiness** from the sub-menu. This confirms that the API is reachable and that local hash data is present.
+From the **Manage HIBP Database** sub-menu, select **Test HIBP Readiness**. This confirms that the API is reachable and that local hash data is present.
 
-### Step 4 -- Schedule regular updates
+### Step 4 -- Schedule regular database updates
 
-If AD-PowerAdmin is installed as a scheduled task, the `HibpUpdateHashes` unattended job runs the full update (hash database + weak password list) on demand:
+If AD-PowerAdmin is installed as a scheduled task, the `HibpUpdateHashes` unattended job keeps the hash database and weak password list current. It can be triggered on demand:
 
 ```
 .\AD-PowerAdmin.ps1 -Unattended -JobName 'HibpUpdateHashes'
 ```
 
-You can also schedule this job independently via Windows Task Scheduler or include it in your weekly automation.
+This job handles only the database download -- it does not run the password audit. Schedule it independently via Windows Task Scheduler on whatever cadence fits your environment (weekly is typical for most deployments).
+
+### Step 5 -- Understand the automated audit schedule
+
+Once the hash database is in place and AD-PowerAdmin is installed as a scheduled task, the password audit runs automatically every day at **9:00 AM** with no additional configuration required.
+
+**Daily at 9:00 AM -- User notification check**
+
+Every day the scheduled task runs `Start-MonthlyPasswordAudit`. If any user accounts are found to have breached or weak passwords, those users receive an automated email notification and are given a grace period to remediate. The grace period length is set by `$global:PwAuditPwChangeGracePeriod` in `AD-PowerAdmin_settings.ps1`. Accounts that do not change their password within the grace period have "User must change password at next logon" enforced automatically.
+
+This daily check is controlled by the `$global:WeakPasswordAudit` flag in `AD-PowerAdmin_settings.ps1`. Set it to `$true` to enable or `$false` to disable.
+
+**Monthly on the 1st -- Full admin report**
+
+On the first day of each month, in addition to the regular user notification check, a complete password audit report is generated and emailed to the administrator address configured in `AD-PowerAdmin_settings.ps1` (`$global:ADAdminEmail`). This report covers all breached and weak password findings across every domain account.
+
+**Manual audit -- report only, no email**
+
+To run the password audit on demand and view the results in the console without sending any emails:
+
+> From the **Main Menu**, select **Password Management** -- then select **Password Audit Report**
+
+**Manual audit -- report with admin email**
+
+To run the password audit on demand and immediately email the full findings report to the administrator:
+
+> From the **Main Menu**, select **Password Management** -- then select **Password Audit Report and Email**
 
 ---
 
