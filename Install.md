@@ -1,48 +1,69 @@
 ## Installing AD-PowerAdmin
+
+Installing AD-PowerAdmin involves three required steps:
+
+1. **Download** -- obtain the latest release ZIP or clone the repository.
+2. **Configure settings** -- populate all mandatory configuration variables. The recommended approach is the interactive Configuration Wizard; direct file editing is also supported.
+3. **Run the installer** -- use the Installer sub-menu to create the managed service account, Group Policy Object, and scheduled task required for unattended operation.
+
 ### Requirements
+
  - PowerShell v5 or higher.
  - Domain Admin rights.
  - Install the script on a Domain Controller.
+
 ### Optional
+
  - Download the Have I Been Pwned NTLM breach hash database for breached password detection. The `AD-PowerAdmin_HIBP_PwndPwMgr` module handles this automatically — see the [Have I Been Pwned Module](HaveIBeenPwned_Module) wiki page for setup instructions. As of 2026 the full database is approximately 70 GB; directory mode is recommended for ongoing deployments.
  - Build or extend a list of organisation-specific weak passwords in `weak-passwords.txt`. The HIBP module downloads a baseline weak password list from weakpasswords.net automatically.
 
-### Installing
-To get started download the latest release ZIP file or clone this repositories.
+---
+
+### Step 1 -- Download
+
+Download the latest release ZIP file from GitHub for a stable production deployment, or clone the repository to get the current development version from the `main` branch.
 
     PS C:\Scripts> git clone https://github.com/Brets0150/AD-PowerAdmin.git
     PS C:\Scripts> cd AD-PowerAdmin
 
-You need to edit the settings file, "AD-PowerAdmin_settings.ps1", that resides within the "AD-PowerAdmin" folder. The settings that you need to change are indicated with a "`[Mandatory]`" flag.
+---
 
-After updating the AD-PowerAdmin file you can then run the AD-PowerAdmin scripts.
+### Step 2 -- Configure Settings
+
+All configuration is stored in `AD-PowerAdmin_settings.ps1` in the script directory. Every value marked `[Mandatory]` must be filled in before the installer will function correctly.
+
+There are two ways to configure settings:
+
+#### Recommended: Configuration Wizard
+
+The Configuration Wizard is the recommended approach. It guides you through every settings section interactively, validates Active Directory OU distinguished names live, and automatically backs up the settings file before writing any changes.
+
+Launch the script and open the wizard from the main menu:
 
     PS C:\Scripts> ./AD-PowerAdmin.ps1
 
-AD-PowerAdmin can be run manually on-demand, or installed for full unattended automation. To install the fully automated version, follow this sequence:
+Work through each settings section and fill in every value marked `[Mandatory]`. When the wizard is complete, **exit the script entirely** before proceeding to Step 3. This is required so that the next launch reads the updated global variable values from the freshly written settings file.
 
-1. Launch the script.
+#### Alternative: Manual Edit
 
-       PS C:\Scripts> ./AD-PowerAdmin.ps1
+Open `AD-PowerAdmin_settings.ps1` in any text editor and update every value marked `[Mandatory]`. Save the file when done, then proceed to Step 3.
 
-2. From the main menu, open the **Configuration Wizard** and work through each settings section. At minimum, fill in every value marked `[Mandatory]`. The wizard validates OU distinguished names live and creates a backup of the settings file before writing any changes.
+---
 
-3. When the wizard is complete, **exit the script entirely** (do not proceed to the installer from the same session). This step is required so that the next launch picks up the updated global variable values from the freshly written settings file.
+### Step 3 -- Run the Installer
 
-4. Relaunch the script.
+Relaunch the script and run the installer from the Installer sub-menu:
 
-       PS C:\Scripts> ./AD-PowerAdmin.ps1
+    PS C:\Scripts> ./AD-PowerAdmin.ps1
 
-5. From the main menu, navigate to the **Installer** sub-menu.
+From the main menu, navigate to the **Installer** sub-menu and select the **Install** option.
 
-6. Select the **Install** option. The installer will configure Active Directory and create the scheduled task using the settings you just saved.
+The installer makes the following changes to Active Directory to enable unattended scheduled execution:
 
- The install process does a few things that are required to manage Windows Scheduled Tasks automatically. To manage schedule tasks, the following configurations are made to Active Directory.
-
- - A standalone Managed Service(sMSA) account named "ADPowerAdmMSA" is created. The sMSA account, "ADPowerAdmMSA", user account is restricted to the one computer it is installed on.
- - The sMSA account, "ADPowerAdmMSA", is given Domain Admins rights. Its is required, and no, there is not a more limited permissions set to preformed the tasks needed.
- - A new Group Policy is created named "AD-PowerAdminGPO". This GPO gives the "ADPowerAdmMSA" user account the "Log on as a service" permissions.
- - A Scheduled Task is created with the sMSA account, "ADPowerAdmMSA", that will launch the AD-PowerAdmin script daily at 9AM.
+ - A standalone Managed Service Account (sMSA) named "ADPowerAdmMSA" is created and restricted to the computer it is installed on.
+ - The sMSA account "ADPowerAdmMSA" is granted Domain Admins rights. This is required; no more limited permission set supports all tasks performed by the script.
+ - A Group Policy Object named "AD-PowerAdminGPO" is created and grants the sMSA account "Log on as a service" rights.
+ - A Scheduled Task is created under the sMSA account that launches AD-PowerAdmin daily at 9 AM.
 
 ---
 
