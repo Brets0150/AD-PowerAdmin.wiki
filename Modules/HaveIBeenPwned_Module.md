@@ -21,6 +21,7 @@ To reach these options: from the **Main Menu**, select **Manage HIBP Database**.
 | Test HIBP Readiness | Verifies API reachability against `api.pwnedpasswords.com` and reports whether local hash data has been downloaded. |
 | Remove HIBP Hash Data | Deletes the downloaded NTLM hash database files from this system to reclaim disk space (~70 GB). |
 | Troubleshooting Guide | Displays a built-in step-by-step guide for diagnosing and resolving common downloader failures. See the [Troubleshooting](#troubleshooting) section below for a summary. |
+| Configure Auto-Update | Set the automatic HIBP database update schedule: Monthly (1st of each month), Weekly (every Monday), or Disabled. Persists the choice to `AD-PowerAdmin_settings.ps1`. |
 
 ---
 
@@ -101,15 +102,27 @@ After the hash database is downloaded, the module automatically downloads the la
 
 From the **Manage HIBP Database** sub-menu, select **Test HIBP Readiness**. This confirms that the API is reachable and that local hash data is present.
 
-### Step 4 -- Schedule regular database updates
+### Step 4 -- Configure automatic database updates
 
-If AD-PowerAdmin is installed as a scheduled task, the `HibpUpdateHashes` unattended job keeps the hash database and weak password list current. It can be triggered on demand:
+The `HibpUpdateHashes` unattended job runs as part of the daily `AD-PowerAdmin_Daily` scheduled task. The job calls `Start-HibpAutoUpdate`, which checks `$global:HibpAutoUpdateSchedule` and proceeds only on the configured day:
+
+| Schedule value | When the update runs |
+|---|---|
+| `'Monthly'` | On the 1st of each month at 9:00 AM (the daily task time) |
+| `'Weekly'` | Every Monday at 9:00 AM |
+| `'Disabled'` | Never automatically; manual trigger only |
+
+**Configure the schedule during installation:** The installer wizard (`Install-ADPowerAdmin`) prompts for this setting in the post-install phase.
+
+**Change the schedule after installation:** From the **Main Menu**, select **Manage HIBP Database**, then select **Configure Auto-Update**. The new choice is written to `AD-PowerAdmin_settings.ps1` immediately.
+
+**Trigger a manual update at any time regardless of schedule:**
 
 ```
 .\AD-PowerAdmin.ps1 -Unattended -JobName 'HibpUpdateHashes'
 ```
 
-This job handles only the database download -- it does not run the password audit. Schedule it independently via Windows Task Scheduler on whatever cadence fits your environment (weekly is typical for most deployments).
+Or from the interactive menu: **Manage HIBP Database** -- **Update HIBP Database**.
 
 ### Step 5 -- Understand the automated audit schedule
 
@@ -157,11 +170,12 @@ Results are merged into the audit output alongside any dictionary-matched weak p
 
 All settings are in `AD-PowerAdmin_settings.ps1` under the **Password Quality Test Settings** section.
 
-| Setting | Type | Description |
-|---|---|---|
-| `$global:NtlmHashDataFile` | string | Filename for the NTLM hash flat file used in single-file mode. |
-| `$global:NtlmHashDataDir` | string | Directory name for range files used in directory mode. Set to `''` to use single-file mode. |
-| `$global:WeakPassDictFile` | string | Filename for the weak password dictionary downloaded from weakpasswords.net. |
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| `$global:NtlmHashDataFile` | string | `'pwned-passwords-ntlm-ordered-by-hash.txt'` | Filename for the NTLM hash flat file used in single-file mode. |
+| `$global:NtlmHashDataDir` | string | `'hibp-ntlm-hashes'` | Directory name for range files used in directory mode. Set to `''` to use single-file mode. |
+| `$global:WeakPassDictFile` | string | `'weak-passwords.txt'` | Filename for the weak password dictionary downloaded from weakpasswords.net. |
+| `$global:HibpAutoUpdateSchedule` | string | `'Disabled'` | Controls on which days the daily task runs `Start-HibpAutoUpdate`. Valid values: `'Monthly'` (1st of each month), `'Weekly'` (every Monday), `'Disabled'` (manual only). Configure via the installer wizard or the Configure Auto-Update submenu option. |
 
 ---
 
