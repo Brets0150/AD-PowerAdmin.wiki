@@ -27,6 +27,20 @@ Example: `CompanyName2024!`, `CompanyInitials2024!`, `CityName@YearFounded`, etc
 
 The file must be named `weak-passwords.txt` and reside in the same directory as `AD-PowerAdmin.ps1`.
 
+## Interactive Audit Search Scope
+
+When running the **Password Audit Report** or **Password Audit Report and Email** options from the interactive menu, the audit will first display the currently configured search scope and prompt:
+
+```
+  Configured search scope: OU=Users,DC=example,DC=com
+  Expand search to all of Active Directory? [y/N] (default: No = use configured scope)
+```
+
+- **Pressing Enter (or any non-yes input)**: uses the OU configured in `$global:PasswordQualityTestSearchOUbase` in `AD-PowerAdmin_settings.ps1`. This is the default and the recommended option for targeted audits in large domains.
+- **Entering `y` or `yes`**: overrides the OU filter and runs the audit against all user accounts in the domain. Use this when you need a complete domain-wide view, such as before a security review or when the configured OU does not cover all accounts of interest.
+
+If no OU is configured (the setting is empty), both options produce the same result: a full-domain audit. The scheduled `Start-MonthlyPasswordAudit` unattended job is not affected by this prompt and always uses the configured scope.
+
 ## Notification and Enforcement Workflow
 
 When the password audit is enabled in `AD-PowerAdmin_settings.ps1`, the audit runs every day at 9 AM as part of the daily scheduled task. Each daily run checks all user accounts against the weak password dictionary and the HIBP breach database. Any user whose password is found to be weak or breached is notified by email at that time.
