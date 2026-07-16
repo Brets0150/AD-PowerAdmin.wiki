@@ -6,6 +6,7 @@
 
 ### Getting Started
 - [[Installation | Install]]
+- [[Dependency Installation | Dependency-Installation]]
 - [[Settings & Configuration | Settings-Wizard]]
 - [[Email Configuration | Email-Configuration-Test]]
 
@@ -20,6 +21,7 @@
 
 ### Modules
 - [Auditing Features](Modules/Auditing-Features)
+- [Group Membership Resolution](Modules/Group-Membership-Resolution)
 - [AD Access Control Rights](Modules/AD-AccessControlRights)
 - [AD User Password Audit](Modules/AD-UserPasswordAudit)
 - [Audit Policy](Modules/AuditPolicy-Module)

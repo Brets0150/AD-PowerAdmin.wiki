@@ -11,6 +11,19 @@ Installing AD-PowerAdmin involves three required steps:
  - PowerShell v5 or higher.
  - Domain Admin rights.
  - Install the script on a Domain Controller.
+ - The `ActiveDirectory` (RSAT), `GroupPolicy` (RSAT/GPMC), and `DSInternals` PowerShell modules.
+
+The **Install Dependencies** option installs all three for you and reports the status of each --
+see [Dependency Installation](Dependency-Installation). The `ActiveDirectory` module is a hard
+requirement of the main script: if it is missing, PowerShell refuses to launch AD-PowerAdmin at
+all. On a host where the script will not start, install RSAT first with the manual command for
+your platform:
+
+    # Windows Server
+    PS C:\> Install-WindowsFeature -Name RSAT-AD-PowerShell
+
+    # Windows 10/11
+    PS C:\> Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
 
 ### Optional
 
@@ -58,7 +71,16 @@ Relaunch the script and run the installer from the Installer sub-menu:
 
     PS C:\Scripts> ./AD-PowerAdmin.ps1
 
-Navigate to the installer using the following menu path:
+If you have not already installed the required PowerShell modules, do that first:
+
+Main menu --> **AD-PowerAdmin Management** --> **Install Dependencies**
+
+This installs only the supporting software AD-PowerAdmin needs and makes no changes to Active
+Directory. It is optional here -- **Install AD-PowerAdmin** installs `DSInternals` on its own --
+but running it first surfaces any missing RSAT component before the installer starts making
+changes to the domain. See [Dependency Installation](Dependency-Installation).
+
+Then navigate to the installer using the following menu path:
 
 Main menu --> **AD-PowerAdmin Management** --> **Install AD-PowerAdmin**
 
