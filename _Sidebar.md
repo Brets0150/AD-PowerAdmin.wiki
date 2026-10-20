@@ -37,6 +37,7 @@
 - [GPO Best Practices Deployer](Modules/GPO-BestPracticesDeployer-Module)
 - [Honeytoken (Deception)](Modules/Honeytoken-Module)
 - [HaveIBeenPwned Integration](Modules/HaveIBeenPwned_Module)
+- [Entra ID Manager](Modules/EntraID-Module)
 
 ---
 
